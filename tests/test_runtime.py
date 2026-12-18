@@ -70,7 +70,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             "profile": {"id": "pacn:mvp-protocol-v2", "version": "2.0.0"},
             "contract_versions": CONTRACT_VERSIONS,
         })
-        self.assertEqual(status, 409)
+        self.assertEqual(status, 415)
         self.assertEqual(body["error"]["category"], "unsupported_contract")
         _, evidence = self.request("GET", "/__test__/evidence")
         self.assertEqual(evidence["application_processing_count"], 0)
@@ -82,7 +82,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
         status, body = self.request("POST", "/v1/protected", {
             "profile": PROFILE, "contract_versions": versions,
         })
-        self.assertEqual(status, 409)
+        self.assertEqual(status, 415)
         self.assertEqual(body["error"]["category"], "unsupported_contract")
         _, evidence = self.request("GET", "/__test__/evidence")
         self.assertEqual(evidence["application_processing_count"], 0)
@@ -94,7 +94,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
         status, body = self.request("POST", "/v1/protected", {
             "profile": PROFILE, "contract_versions": versions,
         })
-        self.assertEqual(status, 409)
+        self.assertEqual(status, 415)
         self.assertEqual(body["error"]["category"], "unsupported_contract")
         _, evidence = self.request("GET", "/__test__/evidence")
         self.assertEqual(evidence["application_processing_count"], 0)
@@ -106,7 +106,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
         status, body = self.request("POST", "/v1/protected", {
             "profile": PROFILE, "contract_versions": versions,
         })
-        self.assertEqual(status, 409)
+        self.assertEqual(status, 415)
         self.assertEqual(body["error"]["category"], "unsupported_contract")
         _, evidence = self.request("GET", "/__test__/evidence")
         self.assertEqual(evidence["application_processing_count"], 0)
