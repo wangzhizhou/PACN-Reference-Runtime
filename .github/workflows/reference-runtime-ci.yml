@@ -1,0 +1,35 @@
+name: PACN Reference Runtime CI
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-runtime-and-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout reference runtime
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Checkout pinned PACN conformance baseline
+        uses: actions/checkout@v4
+        with:
+          repository: wangzhizhou/PACN
+          ref: 0f8bee1ab17f47143dbddb62bc92f35e90875902
+          path: pacn
+
+      - name: Unit and HTTP integration tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Execute MVP-CONF-004 through PACN Runner and real Adapter
+        run: python scripts/run_conformance.py --pacn-dir pacn
