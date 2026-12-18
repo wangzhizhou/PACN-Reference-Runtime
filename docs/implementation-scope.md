@@ -5,7 +5,7 @@
 - Profile scenario: `MVP-CONF-004`
 - Fixture: `PACN-MVP-MVP-CONF-004`
 - Normative source repository: [wangzhizhou/PACN](https://github.com/wangzhizhou/PACN)
-- Source baseline commit: `84a3d78f298b57633cba284daa9856296859c88d`
+- Source baseline commit: `0f8bee1ab17f47143dbddb62bc92f35e90875902`
 - Fixture path: `fixtures/mvp-v1/profile/mvp-conf-004.json`
 - Communication Specification: `0.1.0`
 - Security Specification: `0.1.0`
@@ -21,7 +21,7 @@
 2. Expose a discovery response over a local implementation-specific test transport.
 3. Check the request's complete Profile and required Contract version set before dispatching to application processing.
 4. Accept the exact supported set.
-5. Reject unsupported Profile or Contract versions, including a missing required Contract, with Common Error Model category `unsupported_contract`.
+5. Reject unsupported Profile or Contract versions, including a missing required Contract or an unknown required semantic field, with Common Error Model category `unsupported_contract`.
 6. Provide isolated test evidence showing whether the application handler was entered.
 
 ## Transport and test surface
@@ -63,6 +63,6 @@ The slice is acceptable when:
 - The PACN Runner invokes the real Adapter process.
 - The Adapter starts a separate Reference Runtime process and uses its HTTP protocol surface.
 - The supported case is accepted and increments the application-handler counter exactly once.
-- Unsupported Profile, unsupported required Contract and missing required Contract are rejected with `unsupported_contract`.
+- Unsupported Profile, unsupported Node/other required Contract versions, a missing required Contract and an unknown required semantic field are rejected with `unsupported_contract`.
 - Each rejected case leaves the application-handler counter unchanged.
 - The Runner marks the fixture pass while the overall profile report remains `incomplete` due to missing mandatory coverage.
