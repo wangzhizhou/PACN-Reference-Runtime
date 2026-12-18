@@ -33,7 +33,7 @@ This reference slice uses HTTP over loopback only:
 - `POST /__test__/reset` — test-only state reset.
 - `GET /__test__/evidence` — test-only read-only application-handler counter.
 
-HTTP paths, JSON encoding, status codes and the test-only endpoints are implementation details. They are not PACN wire requirements. The adapter starts the runtime bound to `127.0.0.1`; the server refuses non-loopback binds.
+HTTP paths, JSON encoding and the test-only endpoints are implementation details; they are not PACN wire requirements. Where this slice emits a PACN Common Error Model category over HTTP, it still follows the MVP Profile's mandatory HTTP status mapping (`unsupported_contract` → 415). The adapter starts the runtime bound to `127.0.0.1`; the server refuses non-loopback binds.
 
 The evidence endpoint is not a production management API. It exists only in this disposable reference test process and exposes no credentials, user data or implementation database.
 
@@ -44,7 +44,7 @@ The MVP Profile is accepted only when:
 - Profile ID and version exactly match the pinned MVP Profile; and
 - the complete required Contract version map exactly matches all nine pinned versions.
 
-Any unsupported, mismatched or missing required version is rejected before application dispatch. The rejection uses `unsupported_contract` and identifies `contract_compatibility` as the validation phase.
+Any unsupported, mismatched or missing required version is rejected before application dispatch. The rejection uses `unsupported_contract`, identifies `contract_compatibility` as the validation phase, and maps to HTTP 415 under the MVP Profile.
 
 The implementation does not perform version translation, best-effort downgrade, or implicit compatibility inference.
 
