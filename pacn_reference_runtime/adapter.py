@@ -5,7 +5,6 @@ import json
 import os
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -129,11 +128,18 @@ class Adapter:
             raise AdapterFailure("fixture sequence is missing")
 
         case_results: list[dict[str, Any]] = []
+        discovery_checks_passed = True
         for case in sequence:
             case_id = case.get("case_id")
             action = case.get("action")
             if action == "discover_then_protected_request":
                 discovery_status, discovery = self.http("GET", "/v1/discovery")
+                declared = case.get("discovery", {})
+                expected_profile = declared.get("expected_profile")
+                expected_versions = declared.get("expected_contract_versions")
+                if (discovery_status != 200 or discovery.get("profile") != expected_profile
+                        or discovery.get("contract_versions") != expected_versions):
+                    discovery_checks_passed = False
                 before = self.evidence_count()
                 request_status, response = self.http("POST", "/v1/protected", case.get("request", {}))
             elif action == "protected_request":
@@ -159,17 +165,11 @@ class Adapter:
             }
             if error_category is not None:
                 observed["error_category"] = error_category
-            if discovery is not None:
-                observed["discovery"] = {
-                    "http_status": discovery_status,
-                    "profile": discovery.get("profile"),
-                    "contract_versions": discovery.get("contract_versions"),
-                }
             case_results.append(observed)
 
         return {
             "fixture_id": fixture_id,
-            "status": "pass",
+            "status": "pass" if discovery_checks_passed else "fail",
             "executed": True,
             "actual": {"case_results": case_results},
             "state_changes": [],
