@@ -5,7 +5,7 @@
 - Profile scenario: `MVP-CONF-004`
 - Fixture: `PACN-MVP-MVP-CONF-004`
 - Normative source repository: [wangzhizhou/PACN](https://github.com/wangzhizhou/PACN)
-- Source baseline commit: `360f25853098d80c7ce18a37b1ece1be63b05c06`
+- Source baseline commit: `84a3d78f298b57633cba284daa9856296859c88d`
 - Fixture path: `fixtures/mvp-v1/profile/mvp-conf-004.json`
 - Communication Specification: `0.1.0`
 - Security Specification: `0.1.0`
