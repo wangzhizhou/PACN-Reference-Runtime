@@ -1,0 +1,68 @@
+# Implementation Scope — MVP-CONF-004
+
+- Status: implementation slice, reviewable draft
+- Profile: `pacn:mvp-protocol-v1/0.1.0`
+- Profile scenario: `MVP-CONF-004`
+- Fixture: `PACN-MVP-MVP-CONF-004`
+- Normative source repository: [wangzhizhou/PACN](https://github.com/wangzhizhou/PACN)
+- Source baseline commit: `360f25853098d80c7ce18a37b1ece1be63b05c06`
+- Fixture path: `fixtures/mvp-v1/profile/mvp-conf-004.json`
+- Communication Specification: `0.1.0`
+- Security Specification: `0.1.0`
+- Node Specification: `0.1.13`
+- Capability Specification: `0.1.8`
+- Task Specification: `0.1.22`
+- Common Error Model: `0.1.4`
+- Scheduling, Execution, Communication and Artifact: `0.1.0`
+
+## In-scope behavior
+
+1. Declare the exact supported MVP Profile and nine required Contract versions.
+2. Expose a discovery response over a local implementation-specific test transport.
+3. Check the request's complete Profile and required Contract version set before dispatching to application processing.
+4. Accept the exact supported set.
+5. Reject unsupported Profile or Contract versions, including a missing required Contract, with Common Error Model category `unsupported_contract`.
+6. Provide isolated test evidence showing whether the application handler was entered.
+
+## Transport and test surface
+
+This reference slice uses HTTP over loopback only:
+
+- `GET /v1/discovery` — advertises the implementation's Profile and Contract versions.
+- `POST /v1/protected` — compatibility gate followed by a minimal application handler.
+- `POST /__test__/reset` — test-only state reset.
+- `GET /__test__/evidence` — test-only read-only application-handler counter.
+
+HTTP paths, JSON encoding, status codes and the test-only endpoints are implementation details. They are not PACN wire requirements. The adapter starts the runtime bound to `127.0.0.1`; the server refuses non-loopback binds.
+
+The evidence endpoint is not a production management API. It exists only in this disposable reference test process and exposes no credentials, user data or implementation database.
+
+## Compatibility rule
+
+The MVP Profile is accepted only when:
+
+- Profile ID and version exactly match the pinned MVP Profile; and
+- the complete required Contract version map exactly matches all nine pinned versions.
+
+Any unsupported, mismatched or missing required version is rejected before application dispatch. The rejection uses `unsupported_contract` and identifies `contract_compatibility` as the validation phase.
+
+The implementation does not perform version translation, best-effort downgrade, or implicit compatibility inference.
+
+## Explicit non-goals
+
+- Implementing authentication, mTLS, credential issuance, authorization policy or Security Authority behavior.
+- Implementing Node enrollment, Task submission, scheduling, execution, Worker leases or Artifact transfer.
+- Proving OS isolation, resource limits, network-egress controls or production audit retention.
+- Production service deployment, public binding, real credentials, household devices or private-network changes.
+- Claiming complete MVP Profile conformance: the fixture package contains only a subset of the 536 mandatory requirement IDs.
+
+## Acceptance evidence
+
+The slice is acceptable when:
+
+- The PACN Runner invokes the real Adapter process.
+- The Adapter starts a separate Reference Runtime process and uses its HTTP protocol surface.
+- The supported case is accepted and increments the application-handler counter exactly once.
+- Unsupported Profile, unsupported required Contract and missing required Contract are rejected with `unsupported_contract`.
+- Each rejected case leaves the application-handler counter unchanged.
+- The Runner marks the fixture pass while the overall profile report remains `incomplete` due to missing mandatory coverage.
