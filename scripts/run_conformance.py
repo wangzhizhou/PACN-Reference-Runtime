@@ -26,14 +26,32 @@ def main() -> int:
         print(result.stderr, file=sys.stderr)
         return 1
     report = json.loads(result.stdout)
-    fixture = next((x for x in report.get("fixture_results", [])
-                    if x.get("fixture_id") == "PACN-MVP-MVP-CONF-004"), None)
+    fixture_results = report.get("fixture_results", [])
+    by_id = {x.get("fixture_id"): x for x in fixture_results if isinstance(x, dict)}
+    fixture = by_id.get("PACN-MVP-MVP-CONF-004")
     if fixture is None or fixture.get("status") != "pass" or fixture.get("executed") is not True:
         print(json.dumps(report, indent=2), file=sys.stderr)
         print(result.stderr, file=sys.stderr)
         return 1
-    # The package deliberately pins all 536 mandatory requirements but has only four fixtures.
-    # A passing first slice must therefore remain incomplete, never claim full conformance.
+
+    # Only CONF-004 is in this Runtime's authorized implementation scope. The other
+    # package fixtures must remain explicitly unexecuted errors, never false passes.
+    expected_unimplemented = {
+        "PACN-MVP-MVP-CONF-005",
+        "PACN-MVP-MVP-CONF-011",
+        "PACN-MVP-MVP-CONF-015",
+    }
+    if any(by_id.get(fid, {}).get("status") != "error"
+           or by_id.get(fid, {}).get("executed") is not False
+           for fid in expected_unimplemented):
+        print(json.dumps(report, indent=2), file=sys.stderr)
+        return 1
+    if report.get("executed_fixture_count") != 1:
+        print(json.dumps(report, indent=2), file=sys.stderr)
+        return 1
+
+    # The package deliberately pins all 536 mandatory requirements. A passing first
+    # slice must therefore remain incomplete, never claim full conformance.
     if report.get("overall_result") != "incomplete":
         print(json.dumps(report, indent=2), file=sys.stderr)
         return 1
