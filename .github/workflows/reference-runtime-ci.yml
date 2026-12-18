@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: wangzhizhou/PACN
-          ref: 360f25853098d80c7ce18a37b1ece1be63b05c06
+          ref: 84a3d78f298b57633cba284daa9856296859c88d
           path: pacn
 
       - name: Unit and HTTP integration tests
