@@ -93,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
         # Contract compatibility is checked before the application handler.
         error = compatibility_error(request)
         if error is not None:
-            self._json(409, {"error": error})
+            self._json(415, {"error": error})
             return
 
         with _state_lock:
