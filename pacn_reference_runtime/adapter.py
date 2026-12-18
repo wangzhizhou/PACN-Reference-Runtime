@@ -14,8 +14,6 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pacn_reference_runtime import CONTRACT_VERSIONS, IMPLEMENTATION_ID, PROFILE  # noqa: E402
-
 
 class AdapterFailure(RuntimeError):
     pass
@@ -82,24 +80,47 @@ class Adapter:
         )
         try:
             with urllib.request.urlopen(request, timeout=3) as response:
-                return response.status, json.loads(response.read().decode("utf-8"))
+                decoded = json.loads(response.read().decode("utf-8"))
+                if not isinstance(decoded, dict):
+                    raise AdapterFailure("runtime returned a non-object JSON response")
+                return response.status, decoded
         except urllib.error.HTTPError as exc:
-            return exc.code, json.loads(exc.read().decode("utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+            try:
+                decoded = json.loads(exc.read().decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as parse_exc:
+                raise AdapterFailure("runtime returned an invalid HTTP error body") from parse_exc
+            if not isinstance(decoded, dict):
+                raise AdapterFailure("runtime returned a non-object HTTP error body")
+            return exc.code, decoded
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise AdapterFailure(f"runtime protocol request failed: {exc}") from exc
 
     def evidence_count(self) -> int:
         status, body = self.http("GET", "/__test__/evidence")
-        if status != 200 or not isinstance(body.get("application_processing_count"), int):
+        count = body.get("application_processing_count")
+        if status != 200 or isinstance(count, bool) or not isinstance(count, int):
             raise AdapterFailure("test evidence endpoint returned an invalid response")
-        return body["application_processing_count"]
+        return count
 
     def describe(self) -> dict:
+        # The conformance report must describe the implementation actually running,
+        # not constants imported by the Adapter or assumptions about its own build.
+        self.start()
+        status, discovery = self.http("GET", "/v1/discovery")
+        implementation_id = discovery.get("implementation_id")
+        profile = discovery.get("profile")
+        versions = discovery.get("contract_versions")
+        if (status != 200 or not isinstance(implementation_id, str) or not implementation_id
+                or not isinstance(profile, dict) or not isinstance(versions, dict)):
+            raise AdapterFailure("runtime discovery did not provide a valid implementation description")
+        if any(not isinstance(name, str) or not isinstance(version, str) or not version
+               for name, version in versions.items()):
+            raise AdapterFailure("runtime discovery contains invalid contract version declarations")
         return {
-            "implementation_id": IMPLEMENTATION_ID,
+            "implementation_id": implementation_id,
             "build": os.environ.get("GITHUB_SHA", "local-working-tree"),
-            "profile": PROFILE,
-            "contract_versions": CONTRACT_VERSIONS,
+            "profile": profile,
+            "contract_versions": versions,
         }
 
     def reset(self, arguments: dict) -> dict:
@@ -123,13 +144,16 @@ class Adapter:
         fixture_id = fixture.get("fixture_id")
         if fixture_id != self.fixture_id:
             raise AdapterFailure("fixture was not reset before execution")
-        sequence = fixture.get("input", {}).get("sequence")
+        fixture_input = fixture.get("input")
+        sequence = fixture_input.get("sequence") if isinstance(fixture_input, dict) else None
         if not isinstance(sequence, list):
             raise AdapterFailure("fixture sequence is missing")
 
         case_results: list[dict[str, Any]] = []
         discovery_checks_passed = True
         for case in sequence:
+            if not isinstance(case, dict):
+                raise AdapterFailure("fixture sequence entries must be objects")
             case_id = case.get("case_id")
             action = case.get("action")
             if action == "discover_then_protected_request":
@@ -143,8 +167,6 @@ class Adapter:
                 before = self.evidence_count()
                 request_status, response = self.http("POST", "/v1/protected", case.get("request", {}))
             elif action == "protected_request":
-                discovery = None
-                discovery_status = None
                 before = self.evidence_count()
                 request_status, response = self.http("POST", "/v1/protected", case.get("request", {}))
             else:
@@ -191,16 +213,22 @@ class Adapter:
 def main() -> int:
     adapter = Adapter()
     for line in sys.stdin:
+        request_id = None
         try:
             request = json.loads(line)
+            if not isinstance(request, dict):
+                raise AdapterFailure("Adapter request must be a JSON object")
             request_id = request.get("request_id")
             if request.get("protocol_version") != "1.0" or not isinstance(request_id, str):
                 raise AdapterFailure("invalid Adapter protocol request")
-            result = adapter.dispatch(request.get("operation"), request.get("arguments", {}))
+            arguments = request.get("arguments", {})
+            if not isinstance(arguments, dict):
+                raise AdapterFailure("Adapter arguments must be an object")
+            result = adapter.dispatch(request.get("operation"), arguments)
             response = {"request_id": request_id, "result": result}
         except Exception as exc:  # Adapter protocol must return an error, never fake a result.
-            response = {"request_id": locals().get("request_id"), "error": {"message": str(exc)}}
-        sys.stdout.write(json.dumps(response, separators=(",", ":"), sort_keys=True) + "\n")
+            response = {"request_id": request_id, "error": {"message": str(exc)}}
+        sys.stdout.write(json.dumps(response, separators=(",", ":"), sort_keys=True) + "\\n")
         sys.stdout.flush()
     adapter.stop()
     return 0
