@@ -75,6 +75,18 @@ class RuntimeIntegrationTests(unittest.TestCase):
         _, evidence = self.request("GET", "/__test__/evidence")
         self.assertEqual(evidence["application_processing_count"], 0)
 
+    def test_unsupported_required_node_contract_is_rejected_before_application(self) -> None:
+        from pacn_reference_runtime import CONTRACT_VERSIONS, PROFILE
+        versions = dict(CONTRACT_VERSIONS)
+        versions["Node"] = "9.0.0"
+        status, body = self.request("POST", "/v1/protected", {
+            "profile": PROFILE, "contract_versions": versions,
+        })
+        self.assertEqual(status, 409)
+        self.assertEqual(body["error"]["category"], "unsupported_contract")
+        _, evidence = self.request("GET", "/__test__/evidence")
+        self.assertEqual(evidence["application_processing_count"], 0)
+
     def test_unsupported_required_contract_is_rejected_before_application(self) -> None:
         from pacn_reference_runtime import CONTRACT_VERSIONS, PROFILE
         versions = dict(CONTRACT_VERSIONS)
