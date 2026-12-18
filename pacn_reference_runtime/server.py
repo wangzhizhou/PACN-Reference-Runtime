@@ -16,6 +16,8 @@ _application_processing_count = 0
 def compatibility_error(request: object) -> dict | None:
     if not isinstance(request, dict):
         return {"category": "invalid_request", "phase": "request_validation"}
+    if set(request) - {"profile", "contract_versions"}:
+        return {"category": "unsupported_contract", "phase": "contract_compatibility"}
     profile = request.get("profile")
     versions = request.get("contract_versions")
     if profile != PROFILE or versions != CONTRACT_VERSIONS:
