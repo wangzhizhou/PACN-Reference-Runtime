@@ -228,7 +228,7 @@ def main() -> int:
             response = {"request_id": request_id, "result": result}
         except Exception as exc:  # Adapter protocol must return an error, never fake a result.
             response = {"request_id": request_id, "error": {"message": str(exc)}}
-        sys.stdout.write(json.dumps(response, separators=(",", ":"), sort_keys=True) + "\\n")
+        sys.stdout.write(json.dumps(response, separators=(",", ":"), sort_keys=True) + "\n")
         sys.stdout.flush()
     adapter.stop()
     return 0
