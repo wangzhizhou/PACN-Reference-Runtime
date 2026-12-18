@@ -66,3 +66,11 @@ The slice is acceptable when:
 - Unsupported Profile, unsupported Node/other required Contract versions, a missing required Contract and an unknown required semantic field are rejected with `unsupported_contract`.
 - Each rejected case leaves the application-handler counter unchanged.
 - The Runner marks the fixture pass while the overall profile report remains `incomplete` due to missing mandatory coverage.
+
+## Conformance evidence classification
+
+This repository currently implements a **local semantic test harness**, not the normative PACN public protocol interface. Its `/v1/discovery` and `/v1/protected` routes are private test-transport endpoints. They do not implement the Profile's `GET /.well-known/pacn` Discovery binding, `POST /pacn/v1/messages` Envelope binding, TLS 1.3/mTLS requirements, or schema-conforming ErrorResponse.
+
+Consequently, a passing CONF-004 run in this repository is harness-level semantic evidence only. It MUST NOT be reported as implementation-conformance evidence under the PACN Adapter Integration Contract, which requires the Adapter to exercise the same public protocol surface used by an ordinary PACN client/Worker.
+
+A protocol-conformance implementation of CONF-004 requires a separately reviewed scope covering the normative Discovery and protected-message bindings. The current local HTTP harness remains useful for isolated compatibility-gate tests, but it does not substitute for that implementation.
