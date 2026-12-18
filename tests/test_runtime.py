@@ -75,6 +75,19 @@ class RuntimeIntegrationTests(unittest.TestCase):
         _, evidence = self.request("GET", "/__test__/evidence")
         self.assertEqual(evidence["application_processing_count"], 0)
 
+    def test_unknown_required_semantic_field_is_rejected_before_application(self) -> None:
+        from pacn_reference_runtime import CONTRACT_VERSIONS, PROFILE
+        status, body = self.request("POST", "/v1/protected", {
+            "profile": PROFILE,
+            "contract_versions": CONTRACT_VERSIONS,
+            "required_semantic_feature": "pacn:future-required-feature",
+        })
+        self.assertEqual(status, 415)
+        self.assertEqual(body["error"]["category"], "unsupported_contract")
+        self.assertEqual(body["error"]["phase"], "contract_compatibility")
+        _, evidence = self.request("GET", "/__test__/evidence")
+        self.assertEqual(evidence["application_processing_count"], 0)
+
     def test_unsupported_required_node_contract_is_rejected_before_application(self) -> None:
         from pacn_reference_runtime import CONTRACT_VERSIONS, PROFILE
         versions = dict(CONTRACT_VERSIONS)
